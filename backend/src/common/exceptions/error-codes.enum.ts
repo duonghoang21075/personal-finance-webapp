@@ -21,6 +21,8 @@ export enum ErrorCode {
   // 3000–3099: Giao dịch & Danh mục
   TRANSACTION_NOT_FOUND = 3000,
   CATEGORY_NOT_FOUND = 3001,
+  SYSTEM_CATEGORY_READONLY = 3002,
+  INVALID_PARENT_CATEGORY = 3003,
 
   // 4000–4099: Ngân sách & Giao dịch định kỳ
   BUDGET_NOT_FOUND = 4000,
