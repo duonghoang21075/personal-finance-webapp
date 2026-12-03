@@ -1,0 +1,39 @@
+import { TransactionType } from '@prisma/client';
+import { Type } from 'class-transformer';
+import {
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+  Min,
+} from 'class-validator';
+
+export class CreateCategoryDto {
+  @IsString()
+  @IsNotEmpty({ message: 'Tên danh mục không được để trống' })
+  @MaxLength(100)
+  name: string;
+
+  @IsEnum(TransactionType, {
+    message: 'Loại danh mục phải là INCOME hoặc EXPENSE',
+  })
+  type: TransactionType;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'parentId phải là số nguyên dương' })
+  @Min(1, { message: 'parentId phải lớn hơn hoặc bằng 1' })
+  parentId?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(50)
+  icon?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  color?: string;
+}
