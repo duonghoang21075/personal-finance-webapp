@@ -24,6 +24,13 @@ enum BudgetPeriod {
   MONTHLY
 }
 
+enum RecurringFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
 model User {
   id           Int           @id @default(autoincrement())
   email        String        @unique
@@ -35,9 +42,10 @@ model User {
 
   wallets      Wallet[]
   categories   Category[]
-  transactions Transaction[]
-  transfers    Transfer[]
-  budgets      Budget[]
+  transactions          Transaction[]
+  transfers             Transfer[]
+  budgets               Budget[]
+  recurringTransactions RecurringTransaction[]
 
   @@map("users")
 }
@@ -56,8 +64,9 @@ model Wallet {
 
   user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions   Transaction[]
-  transfersFrom  Transfer[]    @relation("TransferFromWallet")
-  transfersTo    Transfer[]    @relation("TransferToWallet")
+  transfersFrom         Transfer[]             @relation("TransferFromWallet")
+  transfersTo           Transfer[]             @relation("TransferToWallet")
+  recurringTransactions RecurringTransaction[]
 
   @@index([userId])
   @@map("wallets")
@@ -78,8 +87,9 @@ model Category {
   user         User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
   parent       Category?       @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
   children     Category[]      @relation("CategoryHierarchy")
-  transactions Transaction[]
-  budgets      Budget[]
+  transactions          Transaction[]
+  budgets               Budget[]
+  recurringTransactions RecurringTransaction[]
 
   @@index([userId, type])
   @@map("categories")
@@ -93,14 +103,16 @@ model Transaction {
   type            TransactionType
   amount          Decimal         @db.Decimal(15, 2)
   note            String?
-  transactionDate DateTime        @map("transaction_date")
-  createdAt       DateTime        @default(now()) @map("created_at")
-  updatedAt       DateTime        @updatedAt @map("updated_at")
-  deletedAt       DateTime?       @map("deleted_at")
+  transactionDate DateTime              @map("transaction_date")
+  recurringId     Int?                  @map("recurring_id")
+  createdAt       DateTime              @default(now()) @map("created_at")
+  updatedAt       DateTime              @updatedAt @map("updated_at")
+  deletedAt       DateTime?             @map("deleted_at")
 
-  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  wallet          Wallet          @relation(fields: [walletId], references: [id], onDelete: Restrict)
-  category        Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  user            User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet          Wallet                @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  category        Category              @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  recurring       RecurringTransaction? @relation(fields: [recurringId], references: [id], onDelete: SetNull)
 
   @@index([userId, transactionDate])
   @@index([userId, categoryId])
@@ -144,4 +156,30 @@ model Budget {
   @@unique([userId, categoryId, startDate, endDate])
   @@index([userId, startDate, endDate])
   @@map("budgets")
+}
+
+model RecurringTransaction {
+  id          Int                @id @default(autoincrement())
+  userId      Int                @map("user_id")
+  walletId    Int                @map("wallet_id")
+  categoryId  Int                @map("category_id")
+  type        TransactionType
+  amount      Decimal            @db.Decimal(15, 2)
+  note        String?
+  frequency   RecurringFrequency
+  startDate   DateTime           @db.Date @map("start_date")
+  endDate     DateTime?          @db.Date @map("end_date")
+  nextRunDate DateTime           @db.Date @map("next_run_date")
+  isActive    Boolean            @default(true) @map("is_active")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  updatedAt   DateTime           @updatedAt @map("updated_at")
+
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet       Wallet            @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  category     Category          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  transactions Transaction[]
+
+  @@index([isActive, nextRunDate])
+  @@index([userId])
+  @@map("recurring_transactions")
 }

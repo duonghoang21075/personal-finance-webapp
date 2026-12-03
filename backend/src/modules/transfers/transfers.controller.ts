@@ -7,6 +7,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface.js';
@@ -14,6 +15,8 @@ import { CreateTransferDto } from './dto/create-transfer.dto.js';
 import { QueryTransferDto } from './dto/query-transfer.dto.js';
 import { TransfersService } from './transfers.service.js';
 
+@ApiTags('Transfers')
+@ApiBearerAuth()
 @Controller('transfers')
 @UseGuards(JwtAuthGuard)
 export class TransfersController {
