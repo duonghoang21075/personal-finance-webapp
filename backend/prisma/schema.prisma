@@ -20,54 +20,102 @@ enum TransactionType {
 }
 
 model User {
-  id           Int        @id @default(autoincrement())
-  email        String     @unique
-  passwordHash String     @map("password_hash")
-  fullName     String     @map("full_name")
-  currency     String     @default("VND")
-  createdAt    DateTime   @default(now()) @map("created_at")
-  updatedAt    DateTime   @updatedAt @map("updated_at")
+  id           Int           @id @default(autoincrement())
+  email        String        @unique
+  passwordHash String        @map("password_hash")
+  fullName     String        @map("full_name")
+  currency     String        @default("VND")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
 
   wallets      Wallet[]
   categories   Category[]
+  transactions Transaction[]
+  transfers    Transfer[]
 
   @@map("users")
 }
 
 model Wallet {
-  id             Int        @id @default(autoincrement())
-  userId         Int        @map("user_id")
+  id             Int           @id @default(autoincrement())
+  userId         Int           @map("user_id")
   name           String
   type           WalletType
-  initialBalance Decimal    @default(0) @db.Decimal(15, 2) @map("initial_balance")
-  balance        Decimal    @default(0) @db.Decimal(15, 2)
-  isArchived     Boolean    @default(false) @map("is_archived")
-  deletedAt      DateTime?  @map("deleted_at")
-  createdAt      DateTime   @default(now()) @map("created_at")
-  updatedAt      DateTime   @updatedAt @map("updated_at")
+  initialBalance Decimal       @default(0) @db.Decimal(15, 2) @map("initial_balance")
+  balance        Decimal       @default(0) @db.Decimal(15, 2)
+  isArchived     Boolean       @default(false) @map("is_archived")
+  deletedAt      DateTime?     @map("deleted_at")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
 
-  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions   Transaction[]
+  transfersFrom  Transfer[]    @relation("TransferFromWallet")
+  transfersTo    Transfer[]    @relation("TransferToWallet")
 
   @@index([userId])
   @@map("wallets")
 }
 
 model Category {
-  id        Int             @id @default(autoincrement())
-  userId    Int?            @map("user_id")
-  parentId  Int?            @map("parent_id")
-  name      String
-  type      TransactionType
-  icon      String?
-  color     String?
-  deletedAt DateTime?       @map("deleted_at")
-  createdAt DateTime        @default(now()) @map("created_at")
-  updatedAt DateTime        @updatedAt @map("updated_at")
+  id           Int             @id @default(autoincrement())
+  userId       Int?            @map("user_id")
+  parentId     Int?            @map("parent_id")
+  name         String
+  type         TransactionType
+  icon         String?
+  color        String?
+  deletedAt    DateTime?       @map("deleted_at")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
 
-  user      User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  parent    Category?       @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
-  children  Category[]      @relation("CategoryHierarchy")
+  user         User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent       Category?       @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children     Category[]      @relation("CategoryHierarchy")
+  transactions Transaction[]
 
   @@index([userId, type])
   @@map("categories")
+}
+
+model Transaction {
+  id              Int             @id @default(autoincrement())
+  userId          Int             @map("user_id")
+  walletId        Int             @map("wallet_id")
+  categoryId      Int             @map("category_id")
+  type            TransactionType
+  amount          Decimal         @db.Decimal(15, 2)
+  note            String?
+  transactionDate DateTime        @map("transaction_date")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+  deletedAt       DateTime?       @map("deleted_at")
+
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallet          Wallet          @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  category        Category        @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([userId, transactionDate])
+  @@index([userId, categoryId])
+  @@index([userId, walletId])
+  @@map("transactions")
+}
+
+model Transfer {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @map("user_id")
+  fromWalletId Int      @map("from_wallet_id")
+  toWalletId   Int      @map("to_wallet_id")
+  amount       Decimal  @db.Decimal(15, 2)
+  fee          Decimal  @default(0) @db.Decimal(15, 2)
+  note         String?
+  transferDate DateTime @map("transfer_date")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fromWallet   Wallet   @relation("TransferFromWallet", fields: [fromWalletId], references: [id], onDelete: Restrict)
+  toWallet     Wallet   @relation("TransferToWallet", fields: [toWalletId], references: [id], onDelete: Restrict)
+
+  @@index([userId, transferDate])
+  @@map("transfers")
 }
