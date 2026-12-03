@@ -7,48 +7,55 @@ import {
   ParseIntPipe,
   Post,
   Put,
+  UseGuards,
 } from '@nestjs/common';
+import { CurrentUser } from '../common/decorators/current-user.decorator.js';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard.js';
+import type { AuthenticatedUser } from '../common/interfaces/authenticated-user.interface.js';
 import { CreateWalletDto } from './dto/create-wallet.dto.js';
 import { UpdateWalletDto } from './dto/update-wallet.dto.js';
 import { WalletsService } from './wallets.service.js';
 
-// TODO(Chặng 3): replace with @CurrentUser()
-const DEMO_USER_ID = 1;
-
 @Controller('wallets')
+@UseGuards(JwtAuthGuard)
 export class WalletsController {
   constructor(private readonly walletsService: WalletsService) {}
 
   @Post()
-  create(@Body() dto: CreateWalletDto) {
-    // TODO(Chặng 3): replace with @CurrentUser()
-    return this.walletsService.create(DEMO_USER_ID, dto);
+  create(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: CreateWalletDto,
+  ) {
+    return this.walletsService.create(user.id, dto);
   }
 
   @Get()
-  findAll() {
-    // TODO(Chặng 3): replace with @CurrentUser()
-    return this.walletsService.findAll(DEMO_USER_ID);
+  findAll(@CurrentUser() user: AuthenticatedUser) {
+    return this.walletsService.findAll(user.id);
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    // TODO(Chặng 3): replace with @CurrentUser()
-    return this.walletsService.findOne(DEMO_USER_ID, id);
+  findOne(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.walletsService.findOne(user.id, id);
   }
 
   @Put(':id')
   update(
+    @CurrentUser() user: AuthenticatedUser,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateWalletDto,
   ) {
-    // TODO(Chặng 3): replace with @CurrentUser()
-    return this.walletsService.update(DEMO_USER_ID, id, dto);
+    return this.walletsService.update(user.id, id, dto);
   }
 
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    // TODO(Chặng 3): replace with @CurrentUser()
-    return this.walletsService.remove(DEMO_USER_ID, id);
+  remove(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.walletsService.remove(user.id, id);
   }
 }
