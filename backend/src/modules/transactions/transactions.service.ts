@@ -3,13 +3,19 @@ import { Prisma, TransactionType } from '@prisma/client';
 import { BusinessException } from '../../common/exceptions/business.exception.js';
 import { ErrorCode } from '../../common/exceptions/error-codes.enum.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { RedisService } from '../../redis/redis.service.js';
+import { BudgetsService } from '../budgets/budgets.service.js';
 import { CreateTransactionDto } from './dto/create-transaction.dto.js';
 import { QueryTransactionDto } from './dto/query-transaction.dto.js';
 import { UpdateTransactionDto } from './dto/update-transaction.dto.js';
 
 @Injectable()
 export class TransactionsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly budgetsService: BudgetsService,
+    private readonly redisService: RedisService,
+  ) {}
 
   async create(userId: number, dto: CreateTransactionDto) {
     const amount = new Prisma.Decimal(dto.amount.toString());
@@ -17,7 +23,7 @@ export class TransactionsService {
       ? new Date(dto.transactionDate)
       : new Date();
 
-    return this.prisma.$transaction(async (tx) => {
+    const created = await this.prisma.$transaction(async (tx) => {
       const wallet = await tx.wallet.findFirst({
         where: {
           id: dto.walletId,
@@ -71,6 +77,21 @@ export class TransactionsService {
         },
       });
     });
+
+    await this.invalidateAnalyticsCache(userId);
+
+    if (created.type === TransactionType.EXPENSE) {
+      const budgetAlert = await this.budgetsService.checkBudgetAlert(
+        userId,
+        created.categoryId,
+        created.transactionDate,
+      );
+      if (budgetAlert) {
+        return { ...created, budgetAlert };
+      }
+    }
+
+    return created;
   }
 
   async findAll(userId: number, query: QueryTransactionDto) {
@@ -142,7 +163,7 @@ export class TransactionsService {
   }
 
   async update(userId: number, id: number, dto: UpdateTransactionDto) {
-    return this.prisma.$transaction(async (tx) => {
+    const updated = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.transaction.findFirst({
         where: {
           id,
@@ -265,10 +286,25 @@ export class TransactionsService {
         },
       });
     });
+
+    await this.invalidateAnalyticsCache(userId);
+
+    if (updated.type === TransactionType.EXPENSE) {
+      const budgetAlert = await this.budgetsService.checkBudgetAlert(
+        userId,
+        updated.categoryId,
+        updated.transactionDate,
+      );
+      if (budgetAlert) {
+        return { ...updated, budgetAlert };
+      }
+    }
+
+    return updated;
   }
 
   async remove(userId: number, id: number) {
-    return this.prisma.$transaction(async (tx) => {
+    const result = await this.prisma.$transaction(async (tx) => {
       const existing = await tx.transaction.findFirst({
         where: {
           id,
@@ -326,6 +362,13 @@ export class TransactionsService {
 
       return { id: existing.id, deletedAt };
     });
+
+    await this.invalidateAnalyticsCache(userId);
+    return result;
+  }
+
+  private async invalidateAnalyticsCache(userId: number): Promise<void> {
+    await this.redisService.delByPattern(`cache:analytics:${userId}:*`);
   }
 
   private async validateCategory(

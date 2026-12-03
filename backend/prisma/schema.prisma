@@ -19,6 +19,11 @@ enum TransactionType {
   EXPENSE
 }
 
+enum BudgetPeriod {
+  WEEKLY
+  MONTHLY
+}
+
 model User {
   id           Int           @id @default(autoincrement())
   email        String        @unique
@@ -32,6 +37,7 @@ model User {
   categories   Category[]
   transactions Transaction[]
   transfers    Transfer[]
+  budgets      Budget[]
 
   @@map("users")
 }
@@ -73,6 +79,7 @@ model Category {
   parent       Category?       @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
   children     Category[]      @relation("CategoryHierarchy")
   transactions Transaction[]
+  budgets      Budget[]
 
   @@index([userId, type])
   @@map("categories")
@@ -118,4 +125,23 @@ model Transfer {
 
   @@index([userId, transferDate])
   @@map("transfers")
+}
+
+model Budget {
+  id         Int          @id @default(autoincrement())
+  userId     Int          @map("user_id")
+  categoryId Int          @map("category_id")
+  amount     Decimal      @db.Decimal(15, 2)
+  period     BudgetPeriod
+  startDate  DateTime     @db.Date @map("start_date")
+  endDate    DateTime     @db.Date @map("end_date")
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   Category     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, categoryId, startDate, endDate])
+  @@index([userId, startDate, endDate])
+  @@map("budgets")
 }
