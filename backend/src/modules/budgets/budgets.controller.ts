@@ -9,6 +9,7 @@ import {
   Put,
   UseGuards,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import type { AuthenticatedUser } from '../../common/interfaces/authenticated-user.interface.js';
@@ -16,6 +17,8 @@ import { BudgetsService } from './budgets.service.js';
 import { CreateBudgetDto } from './dto/create-budget.dto.js';
 import { UpdateBudgetDto } from './dto/update-budget.dto.js';
 
+@ApiTags('Budgets')
+@ApiBearerAuth()
 @Controller('budgets')
 @UseGuards(JwtAuthGuard)
 export class BudgetsController {
