@@ -124,6 +124,8 @@ export class TransfersService {
       );
     }
 
+    await this.redisService.delByPattern(`cache:analytics:${userId}:*`);
+
     return transfer;
   }
 
