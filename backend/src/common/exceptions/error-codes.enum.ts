@@ -1,0 +1,31 @@
+export enum ErrorCode {
+  // 1000: Thành công
+  SUCCESS = 1000,
+
+  // 1001–1099: Validation & Dữ liệu đầu vào
+  VALIDATION_ERROR = 1001,
+  BAD_REQUEST = 1002,
+  RESOURCE_NOT_FOUND = 1003,
+
+  // 1100–1199: Auth, Token & Phân quyền
+  UNAUTHORIZED = 1100,
+  FORBIDDEN = 1101,
+  TOKEN_EXPIRED = 1102,
+  INVALID_CREDENTIALS = 1103,
+
+  // 2000–2099: Ví & Chuyển tiền
+  WALLET_NOT_FOUND = 2000,
+  INSUFFICIENT_BALANCE = 2001,
+  INVALID_TRANSFER = 2002,
+
+  // 3000–3099: Giao dịch & Danh mục
+  TRANSACTION_NOT_FOUND = 3000,
+  CATEGORY_NOT_FOUND = 3001,
+
+  // 4000–4099: Ngân sách & Giao dịch định kỳ
+  BUDGET_NOT_FOUND = 4000,
+  RECURRING_TRANSACTION_NOT_FOUND = 4001,
+
+  // 9999: Lỗi hệ thống không xác định
+  INTERNAL_SERVER_ERROR = 9999,
+}
